@@ -72,5 +72,5 @@ Testing/
 .clang-format
 
 # Not sharing inputs or notes
-inputs/day-*
+inputs/day-*/input.txt
 *notes.txt

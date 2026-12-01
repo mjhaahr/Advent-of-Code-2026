@@ -67,7 +67,7 @@ vcpkg_installed/
 Testing/
 .cache/
 
-
+.clangd
 # Not sharing inputs or notes
 inputs/day-*
 *notes.txt

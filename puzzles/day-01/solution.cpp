@@ -40,7 +40,7 @@ void puzzle(char *input, bool part2)
         }
     }
 
-    // Conver the map to a vector
+    // Convert the map to a vector
     vector<pair<int, int>> vec(counts.begin(), counts.end());
 
     // Sort it into order, depending on part

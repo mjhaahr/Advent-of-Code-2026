@@ -1,8 +1,11 @@
 #include <iostream>
 #include <fstream>
 #include <vector>
-#include <cstdint>
+#include <string>
 #include <cstring>
+#include <cstdint>
+#include <regex>
+#include <iterator>
 using namespace std;
 
 void puzzle(char *input, bool part2) {
@@ -10,8 +13,8 @@ void puzzle(char *input, bool part2) {
     string line;
 
     if (!fp.is_open()) {
-        cerr << "Failed to open: " << input << endl;
-        cerr << "Reason: " << strerror(errno) << endl;
+        cerr << "Failed to open: " << input << '\n';
+        cerr << "Reason: " << strerror(errno) << '\n';
         return;
     }
 
@@ -23,7 +26,7 @@ void puzzle(char *input, bool part2) {
 
     }
 
-	cout << score << endl;
+	cout << score << '\n';
 }
 
 int main(int argc, char *argv[]) {
@@ -31,7 +34,7 @@ int main(int argc, char *argv[]) {
     if (argc == 3) {
         puzzle(argv[1], argv[2][0] == '2');
     } else {
-        cerr << "Error: Expected 2 arguments, got: " << (argc - 1) << endl;
+        cerr << "Error: Expected 2 arguments, got: " << (argc - 1) << '\n';
     }
 
     return 0;

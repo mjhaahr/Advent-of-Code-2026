@@ -90,29 +90,29 @@ void puzzle(char* input, bool part2)
         // Add that the start position is one of the spaces
         freqs[currPos]++;
 
+        // Track which can be moved to
+        vector<int> possibles;
+        for (const auto& [idx, count] : (freqs | std::views::enumerate))
+        {
+            if (count > 0)
+            {
+                possibles.push_back(idx);
+            }
+        }
+
         // Repeat until we're complete
         while (true)
         {
             // Calculate all the times it's the same
             distance += (freqs[currPos] - 1) * 6;
 
-            // Clear the distance so it doesn't show up
-            freqs[currPos] = 0;
+            // Remove the value from the list of possibles
+            erase(possibles, currPos);
 
             // Check if we're done
-            if (std::ranges::fold_left(freqs, 0, std::plus{}) == 0)
+            if (possibles.size() == 0)
             {
                 break;
-            }
-
-            // Track which can still be moved to
-            vector<int> possibles;
-            for (const auto& [idx, count] : (freqs | std::views::enumerate))
-            {
-                if (count > 0)
-                {
-                    possibles.push_back(idx);
-                }
             }
 
             // Find which is the furthest distance

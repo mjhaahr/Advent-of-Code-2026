@@ -11,7 +11,7 @@
 #include <vector>
 using namespace std;
 
-void puzzle(char *input, bool part2)
+void puzzle(char* input, bool part2)
 {
     ifstream fp(input, ios_base::in);
     string line;
@@ -44,7 +44,7 @@ void puzzle(char *input, bool part2)
     vector<pair<int, int>> vec(counts.begin(), counts.end());
 
     // Sort it into order, depending on part
-    sort(vec.begin(), vec.end(), [part2](const auto &a, const auto &b) {
+    sort(vec.begin(), vec.end(), [part2](const auto& a, const auto& b) {
         if (part2)
         {
             return a.second < b.second;
@@ -58,7 +58,7 @@ void puzzle(char *input, bool part2)
     // Initialize a score accumulator
     uint64_t score = 1;
     // Multiply the leading 3 values
-    for (const auto &[idx, pair] : (vec | std::views::enumerate))
+    for (const auto& [idx, pair] : (vec | std::views::enumerate))
     {
         if (idx >= 3)
         {
@@ -70,7 +70,7 @@ void puzzle(char *input, bool part2)
     cout << score << '\n';
 }
 
-int main(int argc, char *argv[])
+int main(int argc, char* argv[])
 {
     // Expect 2 arguments beyond the caller: input file and part number
     if (argc == 3)

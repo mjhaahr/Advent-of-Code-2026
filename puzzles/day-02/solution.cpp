@@ -6,6 +6,7 @@
 #include <iterator>
 #include <ranges>
 #include <regex>
+#include <set>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -80,42 +81,35 @@ void puzzle(char* input, bool part2)
     {
         // Part 2: calculate the frequency of each, then pick the "furthest" next option, starting with red
         // Distance is just the number of each (-1) * 6 + distance between colors
-        int64_t freqs[6] = {0};
+        int64_t counts[6] = {0};
+        set<int> possibles;
         for (char step : program)
         {
             int64_t adjStep = convertStep(step);
-            freqs[adjStep]++;
+            counts[adjStep]++;
+            possibles.insert(adjStep);
         }
 
         // Add that the start position is one of the spaces
-        freqs[currPos]++;
+        counts[currPos]++;
+        possibles.insert(currPos);
 
-        // Track which can be moved to
-        vector<int> possibles;
-        for (const auto& [idx, count] : (freqs | std::views::enumerate))
-        {
-            if (count > 0)
-            {
-                possibles.push_back(idx);
-            }
-        }
-
-        // Repeat until we're complete
+        // Repeat until we're complete (no more possible steps)
         while (true)
         {
             // Calculate all the times it's the same
-            distance += (freqs[currPos] - 1) * 6;
+            distance += (counts[currPos] - 1) * 6;
 
-            // Remove the value from the list of possibles
-            erase(possibles, currPos);
+            // Remove the current location from the list of possibles
+            possibles.erase(currPos);
 
-            // Check if we're done
+            // Check if we're done (no more possible steps)
             if (possibles.size() == 0)
             {
                 break;
             }
 
-            // Find which is the furthest distance
+            // Find which remaining candidate is the furthest distance
             int next = -1;
             int64_t maxDist = -1;
             for (int candidate : possibles)

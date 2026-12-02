@@ -6,12 +6,13 @@
 #include <iterator>
 #include <ranges>
 #include <regex>
+#include <set>
 #include <string>
 #include <unordered_map>
 #include <vector>
 using namespace std;
 
-void puzzle(char *input, bool part2)
+void puzzle(char* input, bool part2)
 {
     ifstream fp(input, ios_base::in);
     string line;
@@ -34,7 +35,7 @@ void puzzle(char *input, bool part2)
     cout << score << '\n';
 }
 
-int main(int argc, char *argv[])
+int main(int argc, char* argv[])
 {
     // Expect 2 arguments beyond the caller: input file and part number
     if (argc == 3)

@@ -1,15 +1,8 @@
-#include <algorithm>
 #include <cstdint>
 #include <cstring>
 #include <fstream>
 #include <iostream>
-#include <iterator>
-#include <ranges>
-#include <regex>
-#include <set>
 #include <string>
-#include <unordered_map>
-#include <vector>
 using namespace std;
 
 void puzzle(char* input, bool part2)

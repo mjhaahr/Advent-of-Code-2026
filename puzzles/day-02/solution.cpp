@@ -1,15 +1,10 @@
-#include <algorithm>
 #include <cstdint>
 #include <cstring>
 #include <fstream>
 #include <iostream>
-#include <iterator>
 #include <ranges>
-#include <regex>
-#include <set>
 #include <string>
 #include <unordered_map>
-#include <vector>
 using namespace std;
 
 int64_t convertStep(char step)
@@ -63,6 +58,7 @@ void puzzle(char* input, bool part2)
     // Get the program, it's just one line
     getline(fp, program);
 
+    // Always start at 0 (for red)
     int64_t currPos = 0;
 
     if (!part2)
@@ -81,18 +77,15 @@ void puzzle(char* input, bool part2)
     {
         // Part 2: calculate the frequency of each, then pick the "furthest" next option, starting with red
         // Distance is just the number of each (-1) * 6 + distance between colors
-        int64_t counts[6] = {0};
-        set<int> possibles;
+        // Store the number of times each position is seen
+        unordered_map<int64_t, int64_t> counts;
         for (char step : program)
         {
-            int64_t adjStep = convertStep(step);
-            counts[adjStep]++;
-            possibles.insert(adjStep);
+            counts[convertStep(step)]++;
         }
 
         // Add that the start position is one of the spaces
         counts[currPos]++;
-        possibles.insert(currPos);
 
         // Repeat until we're complete (no more possible steps)
         while (true)
@@ -101,10 +94,10 @@ void puzzle(char* input, bool part2)
             distance += (counts[currPos] - 1) * 6;
 
             // Remove the current location from the list of possibles
-            possibles.erase(currPos);
+            counts.erase(currPos);
 
             // Check if we're done (no more possible steps)
-            if (possibles.size() == 0)
+            if (counts.empty())
             {
                 break;
             }
@@ -112,7 +105,7 @@ void puzzle(char* input, bool part2)
             // Find which remaining candidate is the furthest distance
             int next = -1;
             int64_t maxDist = -1;
-            for (int candidate : possibles)
+            for (int candidate : views::keys(counts))
             {
                 int64_t dist = calcDist(currPos, candidate);
                 if (dist > maxDist)
@@ -122,7 +115,7 @@ void puzzle(char* input, bool part2)
                 }
             }
 
-            distance += calcDist(currPos, next);
+            distance += maxDist;
             currPos = next;
         }
     }

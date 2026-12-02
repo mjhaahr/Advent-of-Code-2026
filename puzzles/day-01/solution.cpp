@@ -3,9 +3,7 @@
 #include <cstring>
 #include <fstream>
 #include <iostream>
-#include <iterator>
 #include <ranges>
-#include <regex>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -29,15 +27,7 @@ void puzzle(char* input, bool part2)
     // Loop over file, line by line
     while (getline(fp, line))
     {
-        int num = stoi(line);
-        if (counts.contains(num))
-        {
-            counts[num]++;
-        }
-        else
-        {
-            counts[num] = 1;
-        }
+        counts[stoi(line)]++;
     }
 
     // Convert the map to a vector

@@ -18,8 +18,9 @@ struct BitPackedPairHash
 };
 
 unordered_set<pair<uint32_t, uint32_t>, BitPackedPairHash> points;
+array<pair<uint32_t, uint32_t>, 3> testPoints;
 
-bool containsSquare(array<pair<uint32_t, uint32_t>, 3> testPoints)
+bool testSquare()
 {
     // Check if the set contains the points (early return if it doesn't)
     for (pair<uint32_t, uint32_t> newPoint : testPoints)
@@ -31,6 +32,20 @@ bool containsSquare(array<pair<uint32_t, uint32_t>, 3> testPoints)
     }
 
     return true;
+}
+
+void populateSquare(uint32_t x, uint32_t y, uint32_t d)
+{
+    testPoints[0] = {x + d, y};
+    testPoints[1] = {x, y + d};
+    testPoints[2] = {x + d, y + d};
+}
+
+void populateRotation(uint32_t x, uint32_t y, uint32_t d, uint32_t r)
+{
+    testPoints[0] = {x + d - r, y + r};
+    testPoints[1] = {x - r, y + d - r};
+    testPoints[2] = {x + d - 2 * r, y + d};
 }
 
 void puzzle(char* input, bool part2)
@@ -89,20 +104,19 @@ void puzzle(char* input, bool part2)
         uint32_t deltaX = maxX - x;
         uint32_t deltaY = maxY - y;
 
-        // Pick the smallest
+        // Pick the smaller delta if part 1 and larger delta if part 2 (rotation doesn't perfectly fit)
         uint32_t delta = part2 ? max(deltaX, deltaY) : min(deltaX, deltaY);
 
         // Only find the squares if the delta is greater than zero
         if (delta > 0)
         {
+            // Find all deltas between 1 and delta (inclusive)
             for (uint32_t d = 1; d <= delta; d++)
             {
-                // Make the new points
-                array<pair<uint32_t, uint32_t>, 3> testPoints = {{{x + d, y}, {x, y + d}, {x + d, y + d}}};
-
-                // Find all deltas between 1 and delta (inclusive)
+                // Make the new points in the square for the given delta
+                populateSquare(x, y, d);
                 // Check if the set of points contains the given square
-                if (containsSquare(testPoints))
+                if (testSquare())
                 {
                     squares++;
                 }
@@ -110,16 +124,13 @@ void puzzle(char* input, bool part2)
                 // If it's part 2, try the rotations (only possible for d > 1)
                 if (part2 && d > 1)
                 {
-                    // Create new points
+                    // Try all possible rotations for the given delta
                     for (uint32_t r = 1; r <= (d - 1); r++)
                     {
-                        array<pair<uint32_t, uint32_t>, 3> rotPoints = {{
-                            {x + d - r, y + r},
-                            {x - r, y + d - r},
-                            {x + d - 2 * r, y + d},
-                        }};
+                        // Create new points
+                        populateRotation(x, y, d, r);
 
-                        if (containsSquare(rotPoints))
+                        if (testSquare())
                         {
                             squares++;
                         }

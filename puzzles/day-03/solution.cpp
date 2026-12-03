@@ -36,16 +36,29 @@ bool testSquare()
 
 void populateSquare(uint32_t x, uint32_t y, uint32_t d)
 {
-    testPoints[0] = {x + d, y};
-    testPoints[1] = {x, y + d};
-    testPoints[2] = {x + d, y + d};
+    /* Square formation (P is exiting point)
+     * P.0
+     * ...
+     * 2.1
+     */
+
+    testPoints[0] = {x + d, y};     // Top Right
+    testPoints[1] = {x + d, y + d}; // Bottom Right
+    testPoints[2] = {x, y + d};     // Bottom Left
 }
 
 void populateRotation(uint32_t x, uint32_t y, uint32_t d, uint32_t r)
 {
-    testPoints[0] = {x + d - r, y + r};
-    testPoints[1] = {x - r, y + d - r};
-    testPoints[2] = {x + d - 2 * r, y + d};
+    /* Rotated squares (P is existing point)
+     * P..0      .P..
+     * ....      ...0
+     * ....  ->  2...
+     * 2..1      ..1.
+     */
+
+    testPoints[0] = {x + d - r, y + r};     // Top Right
+    testPoints[1] = {x + d - 2 * r, y + d}; // Bottom Right
+    testPoints[2] = {x - r, y + d - r};     // Bottom Left
 }
 
 void puzzle(char* input, bool part2)
@@ -104,13 +117,15 @@ void puzzle(char* input, bool part2)
         uint32_t deltaX = maxX - x;
         uint32_t deltaY = maxY - y;
 
-        // Pick the smaller delta if part 1 and larger delta if part 2 (rotation doesn't perfectly fit)
+        // Select which delta to use:
+        // Part 2: Larger Delta - rotation doesn't perfectly fit with the smaller one
+        // Part 1: Smaller Delta - saves unnecessary tests (prevents out of bounds checks)
         uint32_t delta = part2 ? max(deltaX, deltaY) : min(deltaX, deltaY);
 
-        // Only find the squares if the delta is greater than zero
+        // Only find the squares if the delta is greater than zero (otherwise it's the same point)
         if (delta > 0)
         {
-            // Find all deltas between 1 and delta (inclusive)
+            // Find all deltas between 1 and the delta (inclusive)
             for (uint32_t d = 1; d <= delta; d++)
             {
                 // Make the new points in the square for the given delta
@@ -127,9 +142,9 @@ void puzzle(char* input, bool part2)
                     // Try all possible rotations for the given delta
                     for (uint32_t r = 1; r <= (d - 1); r++)
                     {
-                        // Create new points
+                        // Create the given rotated sqaure
                         populateRotation(x, y, d, r);
-
+                        // Test the new square
                         if (testSquare())
                         {
                             squares++;

@@ -1,21 +1,28 @@
+#include <array>
 #include <cstdint>
 #include <cstring>
 #include <fstream>
 #include <iostream>
 #include <ranges>
-#include <set>
 #include <string>
+#include <unordered_set>
 using namespace std;
 
-bool containsSquare(tuple<unsigned, unsigned> point, unsigned delta, set<tuple<unsigned, unsigned>> points)
+struct BitPackedPairHash
 {
-    auto [x, y] = point;
+    std::size_t operator()(const std::pair<uint32_t, uint32_t>& p) const noexcept
+    {
+        uint64_t packed = (static_cast<uint64_t>(p.first) << 32) | p.second;
+        return std::hash<uint64_t>{}(packed);
+    }
+};
 
-    // Make the new points
-    tuple<unsigned, unsigned> newPoints[3] = {{x + delta, y}, {x, y + delta}, {x + delta, y + delta}};
+unordered_set<pair<uint32_t, uint32_t>, BitPackedPairHash> points;
 
+bool containsSquare(array<pair<uint32_t, uint32_t>, 3> testPoints)
+{
     // Check if the set contains the points (early return if it doesn't)
-    for (tuple<unsigned, unsigned> newPoint : newPoints)
+    for (pair<uint32_t, uint32_t> newPoint : testPoints)
     {
         if (!points.contains(newPoint))
         {
@@ -38,9 +45,8 @@ void puzzle(char* input, bool part2)
         return;
     }
 
-    set<tuple<unsigned, unsigned>> points;
-    unsigned row = 0;
-    unsigned maxX = 0;
+    uint32_t row = 0;
+    uint32_t maxX = 0;
 
     // Loop over file, line by line
     while (getline(fp, line))
@@ -57,40 +63,67 @@ void puzzle(char* input, bool part2)
         row++;
     }
 
-    unsigned maxY = row - 1;
+    uint32_t maxY = row - 1;
 
     // Initialize a score accumulator
     uint64_t squares = 0;
 
     /**
      * To Find the Squares:
+     * Part 1:
      * 1. Look at each point
      * 2. From current x and y to edge, whichever is smaller, let that distance be D
      * 3. Check if there is a point in the set for [(x, y), (x + D, y), (x, y + D), (x + D, y + D)]
      * 4. If those 4 points exist, this is a square
+     *
+     * Part 2:
+     * Do the Part 1 solution
+     * Then try each possible rotated square for a given point
      */
 
-    for (tuple<unsigned, unsigned> point : points)
+    for (pair<uint32_t, uint32_t> point : points)
     {
         auto [x, y] = point;
 
         // Find distance to edge
-        unsigned deltaX = maxX - x;
-        unsigned deltaY = maxY - y;
+        uint32_t deltaX = maxX - x;
+        uint32_t deltaY = maxY - y;
 
         // Pick the smallest
-        unsigned delta = min(deltaX, deltaY);
+        uint32_t delta = part2 ? max(deltaX, deltaY) : min(deltaX, deltaY);
 
         // Only find the squares if the delta is greater than zero
         if (delta > 0)
         {
-            for (unsigned d = 1; d <= delta; d++)
+            for (uint32_t d = 1; d <= delta; d++)
             {
+                // Make the new points
+                array<pair<uint32_t, uint32_t>, 3> testPoints = {{{x + d, y}, {x, y + d}, {x + d, y + d}}};
+
                 // Find all deltas between 1 and delta (inclusive)
                 // Check if the set of points contains the given square
-                if (containsSquare(point, d, points))
+                if (containsSquare(testPoints))
                 {
                     squares++;
+                }
+
+                // If it's part 2, try the rotations (only possible for d > 1)
+                if (part2 && d > 1)
+                {
+                    // Create new points
+                    for (uint32_t r = 1; r <= (d - 1); r++)
+                    {
+                        array<pair<uint32_t, uint32_t>, 3> rotPoints = {{
+                            {x + d - r, y + r},
+                            {x - r, y + d - r},
+                            {x + d - 2 * r, y + d},
+                        }};
+
+                        if (containsSquare(rotPoints))
+                        {
+                            squares++;
+                        }
+                    }
                 }
             }
         }

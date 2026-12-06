@@ -15,7 +15,7 @@
 #include <vector>
 using namespace std;
 
-#define DEBUG
+#undef DEBUG
 
 void bfs(int start, unordered_map<int, vector<int>>& cells, unordered_map<int, int>& distances)
 {
@@ -68,6 +68,45 @@ pair<int, int> getCoords(int idx, int sideLen)
     int x = idx % sideLen;
     int y = idx / sideLen;
     return {x, y};
+}
+
+pair<int, int> applyTransform(pair<int, int>& p, int sideLen, int whichTransform)
+{
+
+    switch (whichTransform)
+    {
+        case 0:
+            return {p.first, p.second}; // 0°
+        case 1:
+            return {p.second, -p.first}; // 90° CW
+        case 2:
+            return {-p.first, -p.second}; // 180°
+        case 3:
+            return {-p.second, p.first}; // 270° CW
+        case 4:
+            return {p.first, -p.second}; // Flip + 0°
+        case 5:
+            return {-p.second, -p.first}; // Flip + 90° CW
+        case 6:
+            return {-p.first, p.second}; // Flip + 180°
+        case 7:
+            return {p.second, p.first}; // Flip + 270° CW
+    }
+
+    // In the case that an invalid index is passed, return the invalid
+    return {-1, -1};
+}
+
+string stringPoint(pair<int, int>& p, bool withBrackets = true)
+{
+    if (withBrackets)
+    {
+        return format("[{},{}]", p.first, p.second);
+    }
+    else
+    {
+        return format("{},{}", p.first, p.second);
+    }
 }
 
 void puzzle(char* input, bool part2)
@@ -194,6 +233,11 @@ void puzzle(char* input, bool part2)
         indices[first] = 0;
         indices[adjCorner] = sideLen - 1;
 
+        filesystem::path filePath = input;
+        string name = filePath.filename().string();
+        bool isExample = name[0] == 'e';
+        int target = isExample ? 7 : 2026;
+
         for (int cell : cells | views::keys)
         {
             int x = (distancesFirst[cell] - distancesAdj[cell] + (sideLen - 1)) / 2;
@@ -203,76 +247,66 @@ void puzzle(char* input, bool part2)
             graph[idx] = cell;
             indices[cell] = idx;
 
-            if (cell == 2026)
+#ifdef DEBUG
+            if (cell == target)
             {
-                cout << "2026: [" << x << ", " << y << "]: " << idx << '\n';
+                cout << target << ": [" << x << ", " << y << "]\n";
             }
+#endif
         }
+
+        // printGrid(graph, sideLen);
 
         // Find the transform from adjusted space to "normal space"
         pair<int, int> p1 = getCoords(indices[1], sideLen);
         pair<int, int> p2 = getCoords(indices[2], sideLen);
         pair<int, int> p3 = getCoords(indices[3], sideLen);
-        int dx12 = p2.first - p1.first;
-        int dy12 = p2.second - p1.second;
-        int dx13 = p3.first - p1.first;
-        int dy13 = p3.second - p1.second;
+        pair<int, int> pTarget = getCoords(indices[target], sideLen);
 
-        int det = dx12 * dy13 - dy12 * dx13;
+        pair<int, int> rP1 = {isExample ? 11 : 47, isExample ? 20 : 30};
+        pair<int, int> rP2 = {isExample ? 10 : 29, isExample ? 22 : 59};
+        pair<int, int> rP3 = {isExample ? 12 : 56, isExample ? 20 : 35};
 
-        // printGrid(graph, sideLen);
+        pair<int, int> d12 = {p2.first - p1.first, p2.second - p1.second};
+        pair<int, int> d13 = {p3.first - p1.first, p3.second - p1.second};
 
-        filesystem::path filePath = input;
-        string name = filePath.filename().string();
-        bool isExample = name[0] == 'e';
+        pair<int, int> rD12 = {rP2.first - rP1.first, rP2.second - rP1.second};
+        pair<int, int> rD13 = {rP3.first - rP1.first, rP3.second - rP1.second};
 
-        int rDx12;
-        int rDy12;
-        int rDx13;
-        int rDy13;
-        if (isExample)
+        pair<int, int> delta = {pTarget.first - p1.first, pTarget.second - p1.second};
+        pair<int, int> tDelta;
+
+#ifdef DEBUG
+        cout << "d12: " << stringPoint(d12) << ", rD12: " << stringPoint(rD12) << '\n';
+        cout << "d13: " << stringPoint(d13) << ", rD13: " << stringPoint(rD13) << '\n';
+#endif
+
+        // Find the discrete transformation between the grid and real points
+        // it's one of 8 (4 rotations + reflection)
+        for (int whichTransform = 0; whichTransform < 8; ++whichTransform)
         {
-            rDx12 = 10 - 11;
-            rDy12 = 22 - 20;
-            rDx13 = 12 - 11;
-            rDy13 = 20 - 20;
+            pair<int, int> tD12 = applyTransform(d12, sideLen, whichTransform);
+            pair<int, int> tD13 = applyTransform(d13, sideLen, whichTransform);
+
+#ifdef DEBUG
+            cout << "\nTFORM: " << whichTransform << '\n';
+            cout << "    tD12: " << stringPoint(tD12) << '\n';
+            cout << "    tD13: " << stringPoint(tD13) << '\n';
+#endif
+
+            if ((tD12 == rD12) && (tD13 == rD13))
+            {
+                tDelta = applyTransform(delta, sideLen, whichTransform);
+                break;
+            }
         }
-        else
-        {
-            rDx12 = 29 - 47;
-            rDy12 = 59 - 30;
-            rDx13 = 56 - 47;
-            rDy13 = 35 - 30;
-        }
 
 #ifdef DEBUG
-        cout << "dx12: " << dx12 << ", rDx12: " << rDx12 << '\n';
-        cout << "dy12: " << dy12 << ", rDy12: " << rDy12 << '\n';
-        cout << "dx13: " << dx13 << ", rDx13: " << rDx13 << '\n';
-        cout << "dy13: " << dy13 << ", rDy13: " << rDy13 << '\n';
+        cout << "\nDelta: " << stringPoint(delta) << "\nTransformed Delta: " << stringPoint(tDelta) << "\n\n";
 #endif
 
-        int a = rDx12 * dy13 - rDx13 * dy12;
-        int b = rDx13 * dx12 - rDx12 * dx13;
-        int c = rDy12 * dy13 - rDy13 * dy12;
-        int d = rDy13 * dx12 - rDy12 * dx13;
-
-#ifdef DEBUG
-        cout << "det: " << det << ", a: " << a << ", b: " << b << ", c: " << c << ", d: " << d << '\n';
-#endif
-
-        int dx = getCoords(indices[isExample ? 7 : 2026], sideLen).first - getCoords(indices[1], sideLen).first;
-        int dy = getCoords(indices[isExample ? 7 : 2026], sideLen).second - getCoords(indices[1], sideLen).second;
-        int offX = (a * dx + b * dy) / det;
-        int offY = (c * dx + d * dy) / det;
-
-#ifdef DEBUG
-        cout << "[" << getCoords(indices[isExample ? 7 : 2026], sideLen).first << ","
-             << getCoords(indices[isExample ? 7 : 2026], sideLen).second << "] dx: " << dx << " dy: " << dy
-             << " offX: " << offX << " offY: " << offY << '\n';
-#endif
-
-        score = format("{},{}", ((isExample ? 11 : 47) + offX), ((isExample ? 20 : 30) + offY));
+        pair<int, int> out = {(rP1.first + tDelta.first), (rP1.second + tDelta.second)};
+        score = stringPoint(out, false);
     }
 
     cout << score << '\n';

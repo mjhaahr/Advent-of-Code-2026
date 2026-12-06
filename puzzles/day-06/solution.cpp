@@ -240,6 +240,15 @@ void puzzle(char* input, bool part2)
 
         for (int cell : cells | views::keys)
         {
+            // Because the grid is manhattan distances:
+            // dFirst = x + y
+            // dAdj = (sideLen - x) + y
+            // y = dFirst - x
+            // y = dAdj - (sideLen - x)
+            // dFirst - x = dAdj - sideLen + x
+            // 2x = dFirst - dAdj + sideLen
+            // x = (dFirst - dAdj + sideLen) / 2
+            // y = dFirst - x
             int x = (distancesFirst[cell] - distancesAdj[cell] + (sideLen - 1)) / 2;
             int y = distancesFirst[cell] - x;
 

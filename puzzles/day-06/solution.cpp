@@ -11,11 +11,13 @@
 #include <regex>
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 using namespace std;
 
 #undef DEBUG
+#define USE_TRAVESAL_SOLVE
 
 void bfs(int start, unordered_map<int, vector<int>>& cells, unordered_map<int, int>& distances)
 {
@@ -56,6 +58,24 @@ void printGrid(const std::vector<int>& grid, int sideLen)
         }
         std::cout << '\n';
     }
+}
+
+pair<int, int> calculatePos(unordered_map<int, int>& dFirst, unordered_map<int, int>& dAdj, int sideLen, int cell)
+{
+    // Because the grid is manhattan distances:
+    // dFirst = x + y
+    // dAdj = (sideLen - x) + y
+    // y = dFirst - x
+    // y = dAdj - (sideLen - x)
+    // dFirst - x = dAdj - sideLen + x
+    // 2x = dFirst - dAdj + sideLen
+    // x = (dFirst - dAdj + sideLen) / 2
+    // y = dFirst - x
+
+    int x = (dFirst[cell] - dAdj[cell] + (sideLen - 1)) / 2;
+    int y = dFirst[cell] - x;
+
+    return {x, y};
 }
 
 int getIndex(int x, int y, int sideLen)
@@ -208,6 +228,110 @@ void puzzle(char* input, bool part2)
         int first = corners[0];
         graph[0] = first;
 
+        // The indices are used to derive the coordinates
+        unordered_map<int, int> indices;
+        indices[first] = 0;
+
+        filesystem::path filePath = input;
+        string name = filePath.filename().string();
+        bool isExample = name[0] == 'e';
+        int target = isExample ? 7 : 2026;
+
+#ifdef USE_TRAVESAL_SOLVE
+        /**
+         * Travesal solve:
+         * 1: Pick a corner and assign that to position 0
+         * 2: Walk away from that by selecting the next unexplored cell with the minimum neighbors
+         * 3: populate as perimeter is walked
+         */
+
+        unordered_set<int> visited;
+        visited.reserve(cells.size());
+
+        int curr = first;
+        int x = 0, y = 0;
+        int dx = 1, dy = 0; // Start moving right
+
+        // Walk the perimeter: advance a cell, add the new cell to the grid, and rotate 90° clockwise on every corner
+        while (true)
+        {
+            int next = -1;
+
+            // Look at the neightbors to find the next edge
+            for (int neighbors : cells[curr])
+            {
+                if (!indices.contains(neighbors) && cells[neighbors].size() <= 3)
+                {
+                    next = neighbors;
+                    break;
+                }
+            }
+
+            // Stop once all perimeter cells have been visited
+            if (next == -1)
+            {
+                break;
+            }
+
+            // Advance the counters
+            curr = next;
+            x += dx;
+            y += dy;
+            int idx = getIndex(x, y, sideLen);
+            graph[idx] = curr;
+            indices[curr] = idx;
+
+            // Rotate 90 degrees clockwise whenever a corner is reached
+            if (cells[curr].size() == 2)
+            {
+                int tmp = dx;
+                dx = -dy;
+                dy = tmp;
+            }
+        }
+
+        // Populate the interior by looping over all remaining X and Y
+        for (int intY = 1; intY < sideLen - 1; intY++)
+        {
+            for (int intX = 1; intX < sideLen - 1; intX++)
+            {
+                // Find the neighboring cells
+                int cellAbove = graph[getIndex(intX, intY - 1, sideLen)];
+                int cellLeft = graph[getIndex(intX - 1, intY, sideLen)];
+
+                vector<int>& cellsAbove = cells[cellAbove];
+                vector<int>& cellsLeft = cells[cellLeft];
+
+                int newCell = -1;
+
+                // Find which cell is in both lists
+                if (cellsAbove[0] == cellsLeft[0] || cellsAbove[0] == cellsLeft[1] || cellsAbove[0] == cellsLeft[2] ||
+                    cellsAbove[0] == cellsLeft[3])
+                {
+                    newCell = cellsAbove[0];
+                }
+                else if (cellsAbove[1] == cellsLeft[0] || cellsAbove[1] == cellsLeft[1] ||
+                         cellsAbove[1] == cellsLeft[2] || cellsAbove[1] == cellsLeft[3])
+                {
+                    newCell = cellsAbove[1];
+                }
+                else if (cellsAbove[2] == cellsLeft[0] || cellsAbove[2] == cellsLeft[1] ||
+                         cellsAbove[2] == cellsLeft[2] || cellsAbove[1] == cellsLeft[3])
+                {
+                    newCell = cellsAbove[2];
+                }
+                else
+                {
+                    newCell = cellsAbove[3];
+                }
+
+                int idx = indices[cellLeft] + 1;
+                graph[idx] = newCell;
+                indices[newCell] = idx;
+            }
+        }
+#else
+        // Dual distance solution requires doing BFS on the whole map twice, once from two adjacent corners
         unordered_map<int, int> distancesFirst;
         bfs(first, cells, distancesFirst);
 
@@ -228,41 +352,33 @@ void puzzle(char* input, bool part2)
         bfs(adjCorner, cells, distancesAdj);
 
         graph[sideLen - 1] = adjCorner;
-
-        unordered_map<int, int> indices;
-        indices[first] = 0;
         indices[adjCorner] = sideLen - 1;
 
-        filesystem::path filePath = input;
-        string name = filePath.filename().string();
-        bool isExample = name[0] == 'e';
-        int target = isExample ? 7 : 2026;
-
+        // Populate the graph (if running in normal mode, only populate the POIs, otherwise do the full grid)
+#ifndef DEBUG
+        for (int poi : {1, 2, 3, target})
+        {
+            auto [x, y] = calculatePos(distancesFirst, distancesAdj, sideLen, poi);
+            int idx = getIndex(x, y, sideLen);
+            graph[idx] = poi;
+            indices[poi] = idx;
+        }
+#else
         for (int cell : cells | views::keys)
         {
-            // Because the grid is manhattan distances:
-            // dFirst = x + y
-            // dAdj = (sideLen - x) + y
-            // y = dFirst - x
-            // y = dAdj - (sideLen - x)
-            // dFirst - x = dAdj - sideLen + x
-            // 2x = dFirst - dAdj + sideLen
-            // x = (dFirst - dAdj + sideLen) / 2
-            // y = dFirst - x
-            int x = (distancesFirst[cell] - distancesAdj[cell] + (sideLen - 1)) / 2;
-            int y = distancesFirst[cell] - x;
+            auto [x, y] = calculatePos(distancesFirst, distancesAdj, sideLen, cell);
 
             int idx = getIndex(x, y, sideLen);
             graph[idx] = cell;
             indices[cell] = idx;
 
-#ifdef DEBUG
             if (cell == target)
             {
                 cout << target << ": [" << x << ", " << y << "]\n";
             }
-#endif
         }
+#endif
+#endif
 
         // printGrid(graph, sideLen);
 

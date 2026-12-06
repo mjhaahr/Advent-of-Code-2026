@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <cstdint>
 #include <cstring>
 #include <fstream>
@@ -8,55 +9,102 @@
 #include <vector>
 using namespace std;
 
-// From observation, all numerical buttons are 0-9
-int handleButtons(vector<string> buttons)
+int handleButton(int val, string& button)
 {
-    int out = 0;
-
-    for (string button : buttons)
+    // Figure out which style of button
+    switch (button[0])
     {
-        // Figure out which style of button
-        switch (button[0])
-        {
-            case '*':
-                out *= static_cast<uint64_t>(button[1] - '0');
-                break;
+        case '*':
+            val *= static_cast<uint64_t>(button[1] - '0');
+            break;
 
-            case '/':
-                out /= static_cast<uint64_t>(button[1] - '0');
-                break;
+        case '/':
+            val /= static_cast<uint64_t>(button[1] - '0');
+            break;
 
-            case 'o':
-                out = stoi(std::format("{:o}", out));
-                break;
+        case 'o':
+            val = stoi(std::format("{:o}", val));
+            break;
 
-            case 'b':
-                out /= 10;
-                break;
+        case 'b':
+            val /= 10;
+            break;
 
-            default:
-                // From observation all numbers are single digit
-                if (button.size() == 1)
+        default:
+            // From observation all numbers are single digit
+            if (button.size() == 1)
+            {
+                val *= 10;
+                val += static_cast<uint64_t>(button[0] - '0');
+            }
+            else
+            {
+                string asStr = to_string(val);
+                for (char& c : asStr)
                 {
-                    out *= 10;
-                    out += static_cast<uint64_t>(button[0] - '0');
-                }
-                else
-                {
-                    string asStr = to_string(out);
-                    for (char& c : asStr)
+                    if (c == button[0])
                     {
-                        if (c == button[0])
-                        {
-                            c = button[3];
-                        }
+                        c = button[3];
                     }
-                    out = stoi(asStr);
                 }
-                break;
-        }
+                val = stoi(asStr);
+            }
+            break;
     }
-    return out;
+
+    return val;
+}
+
+struct buttonHash
+{
+    template <typename T1, typename T2> std::size_t operator()(const std::pair<T1, T2>& p) const noexcept
+    {
+        std::size_t h1 = std::hash<T1>{}(p.first);
+        std::size_t h2 = std::hash<T2>{}(p.second);
+        // Standard Boost-style hash combine to avoid symmetry collisions
+        return h1 ^ (h2 + 0x9e3779b9 + (h1 << 6) + (h1 >> 2));
+    }
+};
+
+unordered_set<pair<int, string>, buttonHash> memo;
+
+/**
+ * Part 2:
+ * For each button:
+ *  - check if val > 9999
+ *  - If so, return
+ *  - else add to set
+ *    - and apply each other button
+ */
+void recursiveSolve(int val, string& button, vector<string>& buttons, unordered_set<int>& nums, int depth, bool part2)
+{
+    // Only Part2 uses the memoization
+    if (part2)
+    {
+        if (memo.contains({val, button}))
+        {
+            return;
+        }
+        memo.emplace(val, button);
+    }
+    // Depth rules exist for Part 1
+    else if (depth > 2)
+    {
+        return;
+    }
+
+    val = handleButton(val, button);
+
+    if (val > 9999)
+    {
+        return;
+    }
+    nums.emplace(val);
+
+    for (string& button : buttons)
+    {
+        recursiveSolve(val, button, buttons, nums, depth + 1, part2);
+    }
 }
 
 void puzzle(char* input, bool part2)
@@ -98,32 +146,9 @@ void puzzle(char* input, bool part2)
 
     unordered_set<int> nums;
 
-    // find all possible button presses (1-3), not having cartesian_product in C++23 is annoying
-    // Length 1
-    for (size_t i = 0; i < buttons.size(); i++)
+    for (string& button : buttons)
     {
-        nums.emplace(handleButtons({buttons[i]}));
-    }
-
-    // Length 2 (with replacement)
-    for (size_t i = 0; i < buttons.size(); i++)
-    {
-        for (size_t j = 0; j < buttons.size(); j++)
-        {
-            nums.emplace(handleButtons({buttons[i], buttons[j]}));
-        }
-    }
-
-    // Length 3 (with replacement)
-    for (size_t i = 0; i < buttons.size(); i++)
-    {
-        for (size_t j = 0; j < buttons.size(); j++)
-        {
-            for (size_t k = 0; k < buttons.size(); k++)
-            {
-                nums.emplace(handleButtons({buttons[i], buttons[j], buttons[k]}));
-            }
-        }
+        recursiveSolve(0, button, buttons, nums, 0, part2);
     }
 
     // Sum the values

@@ -10,29 +10,6 @@ using namespace std;
 
 #undef DEBUG
 
-bool matchString(string_view chunk, string_view pattern)
-{
-
-    size_t c = 0, p = 0;
-
-    // Use the chunk as the match
-    while (c < chunk.size())
-    {
-        // Advance both pointers on exact match or '?'
-        if (p < pattern.size() && (chunk[c] == '?' || pattern[p] == chunk[c]))
-        {
-            ++c;
-            ++p;
-        }
-        else
-        {
-            return false;
-        }
-    }
-
-    return true;
-}
-
 bool testPattern(string_view str, int len)
 {
     /**
@@ -44,7 +21,7 @@ bool testPattern(string_view str, int len)
     vector<string_view> chunks;
 
 #ifdef DEBUG
-    cout << "len: ";
+    cout << str << ": ";
 #endif
 
     for (size_t i = 0; i < str.size(); i += len)
@@ -105,26 +82,53 @@ void puzzle(char* input, bool part2)
     // Initialize a score accumulator
     uint64_t score = 0;
 
+    vector<string> barcodes;
+
     // Loop over file, line by line
     while (getline(fp, line))
     {
+        // For Part 1, do it over each
+        if (part2)
+        {
+            barcodes.push_back(line);
+        }
+        else
+        {
+            // For each line, figure out the minimum number of instructions needed to reproduce the pattern
+            // Start at len of 1 and extend
+            for (int len = 1; len <= line.size(); len++)
+            {
+                if (testPattern(line, len))
+                {
+                    score += len;
+                    break;
+                }
 #ifdef DEBUG
-        cout << line << '\n';
+                cout << '\n';
 #endif
+            }
+        }
+    }
 
+    // For Part 2, do it over the one combined barcode
+    if (part2)
+    {
+        string combined;
+        for (string barcode : barcodes)
+        {
+            combined += barcode;
+        }
         // For each line, figure out the minimum number of instructions needed to reproduce the pattern
         // Start at len of 1 and extend
-        for (int len = 1; len <= line.size(); len++)
+        for (int len = 1; len <= combined.size(); len++)
         {
-            if (testPattern(line, len))
+            if (testPattern(combined, len))
             {
                 score += len;
                 break;
             }
         }
     }
-
-    // Figure out the
 
     cout << score << '\n';
 }
